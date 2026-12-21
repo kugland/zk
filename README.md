@@ -85,8 +85,9 @@ escape sequences to reset the terminal. I use this to set the color palette on L
 Here is an example configuration for the window title format (these are the default values):
 
 ```sh
-# Normal title is 'cmd • ~/directory', or '🔓 cmd • ~/directory' when running as root.
-zstyle :plugin:zk_windowtitle format '%1(p.🔓 .)%c • %d'
+# Normal title is 'cmd • ~/directory', prefixed with '🌎 ' in an SSH session and '🔓 ' when
+# running as root.
+zstyle :plugin:zk_windowtitle format '%1(s.🌎 .)%1(p.🔓 .)%c • %d'
 # Title for tmux is just 'cmd' (the working directory can be sent with OSC 7).
 zstyle :plugin:zk_windowtitle format_tmux '%c'
 # Maximum length of the directory (larger directores will be ellipsized with '…').
@@ -97,8 +98,9 @@ zstyle :plugin:zk_windowtitle elm_maxlen 20
 zstyle :plugin:zk_windowtitle cmd_maxlen 32
 ```
 
-In the format string, `%c` is the command name, `%d` is the current working directory, and `%p` is
-1 if running with root privileges, 0 otherwise.
+In the format string, `%c` is the command name, `%d` is the current working directory, `%p` is
+1 if running with root privileges, 0 otherwise, and `%s` is 1 in an SSH session (as detected by
+**zk_prompt**), 0 otherwise.
 
 
 ## zk_zle
