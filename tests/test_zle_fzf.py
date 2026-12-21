@@ -54,3 +54,15 @@ def test_dirstack_path_containing_separator(zsh_session, sandbox):
     assert (sandbox.root / "state").read_text().splitlines() == [
         f"{home}/a : b", f"{home}/a : b", f"{home}/d2", str(home),
     ]
+
+
+def test_dirstack_does_not_leak_globals(zsh_session, sandbox):
+    (sandbox.home / "d1").mkdir()
+    s = zsh_session(plugins=["zle"], fakes=["fzf"],
+                    env={"ZK_FAKE_FZF_OUTPUT": f"2 : {sandbox.home}\\0"})
+    s.run("pushd d1 >/dev/null; pushd ~ >/dev/null")
+    s.run("typeset -ga __before; __before=(${(k)parameters} __before)")
+    s.type(keys.ctrl("t"))
+    s.wait_ready()
+    s.run("print -rl -- ${${(k)parameters}:|__before} >$ZK_TEST_ROOT/leaks")
+    assert (sandbox.root / "leaks").read_text().split() == []

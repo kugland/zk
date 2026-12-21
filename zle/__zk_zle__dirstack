@@ -11,12 +11,13 @@ __zk_zle__dirstack() {
         --prompt='New top of the stack ⟩ '
         --read0 --print0 --no-sort --no-multi
       )
+      local i dir
       for i in {1..${#dirstack}}; do printf "%d : %s\000" $i ${dirstack[$i]}; done \
         | fzf "${FZF_OPTS[@]}" | IFS= read -r -d $'\0' dir
       (( $? )) && { zle reset-prompt && return; }
       local -i idx=${dir%% : *}
       (( idx < 2 )) && { zle reset-prompt && return; }
-      local dir=${dir#* : }
+      dir=${dir#* : }
       local -a before=( ${dirstack[1,idx-1]} )
       local -a after=( ${dirstack[idx+1,-1]} )
 
