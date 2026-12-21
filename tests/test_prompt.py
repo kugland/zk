@@ -168,15 +168,27 @@ def test_osc7_percent_encodes(zsh_run, sandbox):
     )
 
 
+OSC133_C = b"\x1b]133;C\x1b\\"
+
+
 def test_osc133_command_start(zsh_session):
     s = zsh_session(plugins=["zle", "prompt"])
-    assert b"\x1b]133;C;true\x1b\\" in s.run("true")
+    assert OSC133_C in s.run("true")
+
+
+def test_osc133_command_start_omits_command_line(zsh_session):
+    # Without zk_zle, ^V is quoted-insert, so a literal ESC lands in the command line.
+    s = zsh_session(plugins=["prompt"])
+    s.type(": 'x", keys.ctrl("v"), "\x1b", "[31mINJECTED'\r")
+    out = s.wait_ready()
+    assert OSC133_C in out
+    assert b"\x1b[31mINJECTED" not in out  # zle echoes ESC as ^[; a raw ESC means it leaked
 
 
 def test_osc133_command_end(zsh_session):
     s = zsh_session(plugins=["zle", "prompt"])
     out = s.run("true")
-    assert b"\x1b]133;D;err=0;aid=" in out[out.index(b"\x1b]133;C;true\x1b\\"):]
+    assert b"\x1b]133;D;err=0;aid=" in out[out.index(OSC133_C):]
     assert b"\x1b]133;D;err=1;aid=" in s.run("false")
 
 
