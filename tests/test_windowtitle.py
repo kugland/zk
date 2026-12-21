@@ -86,7 +86,6 @@ def test_title_during_command(zsh_session):
     assert prompt in out[out.index(running):]
 
 
-@pytest.mark.xfail(reason="Known bug #2: cmd_maxlen truncation ineffective")
 def test_long_command_is_truncated(zsh_session):
     s = zsh_session(plugins=["windowtitle"])
     out = s.run("true " + "a" * 60)

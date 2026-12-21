@@ -59,7 +59,7 @@
 
     local REPLY cmd cwd format
 
-    __zk_windowtitle__replace_cntl "${history[$HISTCMD]:-$1}"
+    __zk_windowtitle__replace_cntl "$1"
     cmd="$REPLY"
     __zk_windowtitle__replace_cntl "${(%):-%~}"
     __zk_windowtitle__ellipsize "$REPLY"
