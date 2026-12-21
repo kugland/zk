@@ -1,4 +1,5 @@
-# Restore the terminal to a sane state
+# Restore the terminal to a sane state (escape sequences only; the tty settings are
+# restored by zsh itself, see `ttyctl -f` in zk_sanetty.plugin.zsh)
 __zk_sanetty__reset() {
   # Not under emulate -L on purpose: this option must persist in the caller's shell.
   [[ $TERM != linux ]] && setopt combining_chars || setopt no_combining_chars
@@ -6,8 +7,6 @@ __zk_sanetty__reset() {
   # Everything else runs in an anonymous function so its option changes stay local.
   () {
     emulate -LR zsh
-
-    stty sane -imaxbel -brkint ixoff iutf8 >/dev/null 2>&1 </dev/tty
 
     local -a reset_seqs
     reset_seqs=(
