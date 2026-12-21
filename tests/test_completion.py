@@ -41,7 +41,6 @@ def test_loads_standalone(zsh_run, sandbox):
     assert (sandbox.root / "cache" / "zcompdump").exists()
 
 
-@pytest.mark.xfail(reason="Known bug #9: EPOCHSECONDS without zsh/datetime")
 def test_stale_dump_is_refreshed(zsh_run, sandbox):
     dump = sandbox.root / "cache" / "zcompdump"
     dump.write_text("")

@@ -3,6 +3,7 @@
   zmodload zsh/parameter
   autoload -Uz compinit
   zmodload -F zsh/stat b:zstat
+  zmodload -F zsh/datetime p:EPOCHSECONDS
   zmodload -mF zsh/files b:zf_chmod b:zf_chown b:zf_mkdir
 
   local xdg_cache_home=${XDG_CACHE_HOME:-$HOME/.cache}
