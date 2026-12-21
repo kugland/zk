@@ -35,8 +35,7 @@ def status_of(run_in_repo, sandbox, **fields):
 
 @pytest.mark.parametrize("fields,expected", [
     pytest.param({"LOCAL_BRANCH": "main"}, " git main", id="branch"),
-    pytest.param({"TAG": "v1.0"}, " git #v1.0", id="tag", marks=pytest.mark.xfail(
-        reason="Known bug #5: tag is rendered without a space before WHERE_TAG")),
+    pytest.param({"TAG": "v1.0"}, " git #v1.0", id="tag"),
     pytest.param({"COMMIT": "0123456789abcdef"}, " git @01234567", id="commit"),
     pytest.param({"LOCAL_BRANCH": "abcdefghijkl" + "X" * 20 + "mnopqrstuvwx"},
                  " git abcdefghijkl…mnopqrstuvwx", id="long_name"),
