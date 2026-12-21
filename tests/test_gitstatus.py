@@ -1,7 +1,7 @@
 import pytest
 from harness.gitfmt import STYLES, seg
 
-START = "start -e -s-1 -u-1 -c-1 -d-1 -t0.2 -m5000 MY"
+START = "start -e -s-1 -u-1 -c-1 -d-1 -m5000 MY"
 PRECMD = "__zk_git__precmd"
 
 
@@ -63,6 +63,15 @@ def test_starts_once(run_in_repo, sandbox):
     r = run_in_repo(f"cd repo; {PRECMD}; {PRECMD}; {PRECMD}")
     assert r.status == 0, r.err
     assert calls(sandbox) == [START, "query MY", "query MY", "query MY"]
+
+
+def test_failed_start_is_retried(run_in_repo, sandbox):
+    write_vcs(sandbox, LOCAL_BRANCH="main")
+    r = run_in_repo(f'cd repo; : >| $ZK_TEST_ROOT/start_fails; {PRECMD}; '
+                    f'rm $ZK_TEST_ROOT/start_fails; {PRECMD}; print -rn -- "$__zk_git__status"')
+    assert r.status == 0, r.err
+    assert calls(sandbox) == [START, START, "query MY"]
+    assert r.out == " git main"
 
 
 def test_not_started_outside_repo(run_in_repo, sandbox):

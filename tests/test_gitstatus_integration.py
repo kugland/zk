@@ -36,7 +36,7 @@ def session(zsh_session):
 
 def status(s, sandbox, timeout=5.0):
     # The status is computed in precmd, so run a no-op first to refresh it. The daemon
-    # starts on the first precmd with a short handshake timeout, so poll until it answers.
+    # starts on the first precmd and may not be ready yet, so poll until it answers.
     out = sandbox.root / "gitstatus.out"
     deadline = time.monotonic() + timeout
     while True:

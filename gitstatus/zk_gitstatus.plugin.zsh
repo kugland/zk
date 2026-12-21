@@ -39,7 +39,10 @@
       fi
       return 0                                # It's a git repo.
     } && {
-      (( $__zk_git__last_active == 0 )) && gitstatus_start -e -{s,u,c,d}-1 -t0.2 -m5000 MY
+      # Leave __zk_git__last_active at 0 when the start fails so the next prompt retries it.
+      if (( __zk_git__last_active == 0 )); then
+        gitstatus_start -e -{s,u,c,d}-1 -m5000 MY || return 1
+      fi
       __zk_git__last_active=$EPOCHSECONDS
 
       gitstatus_query 'MY'             || return 1
