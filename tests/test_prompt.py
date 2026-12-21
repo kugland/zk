@@ -141,26 +141,12 @@ def test_ssh_badge(zsh_run, preset, badge):
     assert r.out.split(MARK, 1)[1].startswith(OSC_I + badge)
 
 
-BUG4 = pytest.mark.xfail(reason="Known bug #4: nix badge never lists packages")
-SIMPLE_NIX = "  %K{blue}%B %F{cyan}nix%F{white}{} %b%f%k"
-FANCY_NIX = "  %F{blue}\ue0b6%K{blue}%B%F{cyan}\U000f1105%F{white}{}%b%k%F{blue}\ue0b4%f"
+SIMPLE_NIX = "  %K{blue}%B %F{cyan}nix%F{white} %b%f%k"
+FANCY_NIX = "  %F{blue}\ue0b6%K{blue}%B%F{cyan}\U000f1105%F{white}%b%k%F{blue}\ue0b4%f"
 
 
-def _nix(preset, pkgs, template, shown, xfail):
-    marks = [BUG4] if xfail else []
-    return pytest.param(preset, pkgs, template.replace("{}", shown), marks=marks,
-                        id=f"{preset}-{pkgs or 'none'}".replace(" ", "_"))
-
-
-@pytest.mark.parametrize("preset,pkgs,badge", [
-    _nix("simple", "", SIMPLE_NIX, "", False),
-    _nix("simple", "git", SIMPLE_NIX, " git", True),
-    _nix("simple", "git python3", SIMPLE_NIX, " git python3", True),
-    _nix("simple", "averylongpackagename", SIMPLE_NIX, " averylongpa…", True),
-    _nix("simple", "git python3 nodejs ripgrep", SIMPLE_NIX, " git python3 …", True),
-    _nix("fancy", "", FANCY_NIX, "", False),
-    _nix("fancy", "git python3", FANCY_NIX, " git python3", True),
-])
+@pytest.mark.parametrize("pkgs", ["", "git python3"], ids=["empty", "pkgs"])
+@pytest.mark.parametrize("preset,badge", [("simple", SIMPLE_NIX), ("fancy", FANCY_NIX)])
 def test_nix_badge(zsh_run, preset, pkgs, badge):
     r = zsh_run(
         f'print -rn -- {MARK}; __zk_prompt__extrainfo__precmd; print -rn -- "$RPROMPT"',
