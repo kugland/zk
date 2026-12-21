@@ -112,8 +112,9 @@ def test_stops_when_styles_removed(run_in_repo, sandbox):
 @pytest.mark.parametrize("idle,stops", [(601, True), (600, False)], ids=["601-stop", "600-keep"])
 def test_periodic_stops_after_idle(run_in_repo, sandbox, idle, stops):
     write_vcs(sandbox, LOCAL_BRANCH="main")
-    r = run_in_repo(f"cd repo; {PRECMD}; "
-                    f"() {{ local -h EPOCHSECONDS=$(( EPOCHSECONDS + {idle} )); __zk_git__periodic }}")
+    # Freeze the clock for both calls so the 600 s boundary is exact.
+    r = run_in_repo(f"cd repo; () {{ local -h EPOCHSECONDS=1000000; {PRECMD} }}; "
+                    f"() {{ local -h EPOCHSECONDS=$(( 1000000 + {idle} )); __zk_git__periodic }}")
     assert r.status == 0, r.err
     log = calls(sandbox)
     if stops:
