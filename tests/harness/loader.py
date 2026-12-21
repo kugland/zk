@@ -32,13 +32,12 @@ def preamble(
 ) -> str:
     if gitstatus is not None:
         raise NotImplementedError("gitstatus modes arrive in a later task")
-    if interactive:
-        raise NotImplementedError("interactive preamble arrives in a later task")
     lines = [
         f"export PATH={shlex.quote(str(sandbox.bin))}",
         f"source {shlex.quote(str(STUBS / 'zsh-defer.zsh'))}",
         *(f"zstyle {line}" for line in zstyles),
         setup,
         *(_load(p) for p in plugins),
+        *([f"source {shlex.quote(str(STUBS / 'session-hooks.zsh'))}"] if interactive else []),
     ]
     return "\n".join(lines)
