@@ -15,7 +15,7 @@ fi
 
 antidote load
 
-if [[ ${+commands[nix-shell]} ]]; then
+if (( ${+commands[nix-shell]} )); then
   zsh-defer source ~/.cache/antidote/chisui/zsh-nix-shell/nix-shell.plugin.zsh
 fi
 
