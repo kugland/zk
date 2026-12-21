@@ -42,7 +42,7 @@ The elements displayed are:
 For repositories with more than 5000 files in the index, staged, unstaged, untracked and
 conflicted counts will not be shown, to prevent the prompt from becoming too slow.
 
-Default styles are not provided. The styling is done with two styles in `:plugin:zk_gitstatus`:
+Default styles are not provided. The styling is done with two styles in `:plugin:zk_git`:
 
 - `identifier`: The text to display before the status, like `git` or ``.
 - `styles`: an array in the form `(key1 value1 key2 value2 …)`, with the following keys:
