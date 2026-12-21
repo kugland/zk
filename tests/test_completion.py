@@ -1,5 +1,6 @@
 import os
 import stat
+import time
 
 import pytest
 
@@ -39,3 +40,17 @@ def test_loads_standalone(zsh_run, sandbox):
     r = zsh_run("true", plugins=["completion"])
     assert r.stderr == b""
     assert (sandbox.root / "cache" / "zcompdump").exists()
+
+
+@pytest.mark.xfail(reason="Known bug #9: EPOCHSECONDS without zsh/datetime")
+def test_stale_dump_is_refreshed(zsh_run, sandbox):
+    dump = sandbox.root / "cache" / "zcompdump"
+    dump.write_text("")
+    old = time.time() - 2 * 86400
+    os.utime(dump, (old, old))
+    zsh_run(
+        "true", plugins=["completion"],
+        setup=SETUP + '; compinit() { print -r -- "compinit $*" >> $ZK_TEST_ROOT/compinit.log }',
+    )
+    calls = (sandbox.root / "compinit.log").read_text().splitlines()
+    assert any("-d" in c.split() and "-C" not in c.split() for c in calls)
