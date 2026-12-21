@@ -55,8 +55,8 @@ For an example, see [prompt/prompt_zk_setup](./prompt/prompt_zk_setup).
 
 ## zk_history
 
-**zk_history** configures Zsh history. It sets `HISTFILE` to `$XDG_RUNTIME_DIR/zsh-$UID-history`,
-or `/tmp/zsh-$UID-history` if `$XDG_RUNTIME_DIR` is not set, and sets reasonable defaults.
+**zk_history** configures Zsh history. It sets `HISTFILE` to `$XDG_CACHE_HOME/zsh-history`,
+or `~/.cache/zsh-history` if `$XDG_CACHE_HOME` is not set, and sets reasonable defaults.
 
 
 ## zk_prompt
@@ -157,7 +157,7 @@ when these are not available, or when running under SSH, it will try to use [OSC
 ### Using zsh-history-substring-search
 
 To use [zsh-history-substring-search] with **zk_zle**, add the following to your `.zshrc` before
-calling `zk_zle-init`:
+**zk_zle** is loaded:
 
 ```sh
 zstyle :plugin:zk_zle use-history-substring-search yes
@@ -177,7 +177,7 @@ zstyle :plugin:zk_zle insert_cursor '\e[3 q\e[?6c'
 zstyle :plugin:zk_zle overwrite_cursor '\e[5 q\e[?2c'
 ```
 
-The escape sequences on xterm-compatible terminals is `\e[?n q`, where `n` is one of the following:
+The escape sequences on xterm-compatible terminals is `\e[n q`, where `n` is one of the following:
 `0`: blinking block (default), `1`: blinking block, `2`: steady block, `3`: blinking underline,
 `4`: steady underline, `5`: blinking bar and `6`: steady bar.
 
