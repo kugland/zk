@@ -187,8 +187,6 @@ def test_osc133_command_start(zsh_session):
     assert b"\x1b]133;C;true\x1b\\" in s.run("true")
 
 
-@pytest.mark.xfail(reason="Known bug #6: osc133 never sets __zk_prompt__osc133__executed, "
-                          "so the D (command finished) marker is never emitted")
 def test_osc133_command_end(zsh_session):
     s = zsh_session(plugins=["zle", "prompt"])
     out = s.run("true")
