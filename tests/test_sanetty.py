@@ -25,7 +25,12 @@ def test_combining_chars_enabled_on_xterm(zsh_run):
 
 def test_reset_sequences_linux(zsh_run):
     body, tail = reset_output(zsh_run(SNIPPET, plugins=["sanetty"], env={"TERM": "linux"}).out)
+    # Positive checks first: an empty body would satisfy the negative one trivially.
+    assert "\x1b%G" in body
+    assert "\x1b[?25h" in body
     assert "\x1b*A\x1b+A" not in body
+    # Intended linux behaviour, but on its own this cannot be told apart from bug #8
+    # (the option is function-local, so it reads "off" regardless).
     assert tail == "off"
 
 
