@@ -18,3 +18,6 @@ update-dircolors:
 
 test *args:
   pytest {{args}}
+
+check:
+  nix flake check -L

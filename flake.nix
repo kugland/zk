@@ -43,6 +43,20 @@
           packages = testInputs ++ [pkgs.just];
           ZK_TEST_GITSTATUS = "${pkgs.gitstatus}";
         };
+
+        checks = {
+          package = config.packages.zsh-zk;
+          tests =
+            pkgs.runCommand "zk-tests" {
+              nativeBuildInputs = testInputs;
+              ZK_TEST_GITSTATUS = "${pkgs.gitstatus}";
+            } ''
+              cp -r ${./.} src && chmod -R u+w src && cd src
+              export HOME=$TMPDIR PYTHONDONTWRITEBYTECODE=1
+              pytest -p no:cacheprovider
+              touch $out
+            '';
+        };
       };
 
       flake = let
