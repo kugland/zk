@@ -72,3 +72,55 @@ def test_fresh_dump_skips_full_compinit(zsh_run, sandbox):
     )
     calls = (sandbox.root / "compinit.log").read_text().splitlines()
     assert calls and all("-C" in c.split() for c in calls)
+
+
+SSH_HOSTS = "zstyle -a ':completion:x:ssh:y' hosts reply; print -rl -- $reply"
+
+
+def ssh_hosts(zsh_run, sandbox, config, **files):
+    ssh = sandbox.home / ".ssh"
+    ssh.mkdir(exist_ok=True)
+    (ssh / "config").write_text(config)
+    for name, text in files.items():
+        path = ssh / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    r = zsh_run(SSH_HOSTS, plugins=["completion"], setup=SETUP)
+    assert r.stderr == b""
+    return r.out.splitlines()
+
+
+def test_ssh_hosts_skip_junk_and_match_any_case(zsh_run, sandbox):
+    config = (
+        "Host foo bar\n"
+        "HostName foo.example.com\n"
+        "Host *.corp !bad\n"
+        "host lower\n"
+        "Host\tTabbed\n"
+        "HostKeyAlgorithms +ssh-rsa\n"
+    )
+    assert sorted(ssh_hosts(zsh_run, sandbox, config)) == ["Tabbed", "bar", "foo", "lower"]
+
+
+def test_ssh_hosts_equals_separator_and_indent(zsh_run, sandbox):
+    config = "Host=eq1\n  Host = eq2 \"quoted\"\nMatch host nope\n# Host commented\n"
+    assert sorted(ssh_hosts(zsh_run, sandbox, config)) == ["eq1", "eq2", "quoted"]
+
+
+def test_ssh_hosts_follow_include(zsh_run, sandbox):
+    config = ("Include conf.d/*.conf\nInclude ~/.ssh/abs\nInclude config\n"
+              "Include conf.d/[a\nHost main # trailing comment\n")
+    hosts = ssh_hosts(zsh_run, sandbox, config,
+                      **{"conf.d/a.conf": "Host inc-a\n", "conf.d/b.conf": "host inc-b\n",
+                         "abs": "Host inc-abs\nInclude missing-*\n"})
+    assert sorted(hosts) == ["inc-a", "inc-abs", "inc-b", "main"]
+
+
+def test_ssh_hosts_include_does_not_run_glob_qualifiers(zsh_run, sandbox):
+    config = ("Include x(e:print>$HOME/pwned:)\nInclude y(#qe:print>$HOME/pwned:)\n"
+              "Include z(+print>$HOME/pwned)\nHost ok\n")
+    for name in "xyz":
+        (sandbox.home / ".ssh" / name).parent.mkdir(exist_ok=True)
+        (sandbox.home / ".ssh" / name).write_text("")
+    assert ssh_hosts(zsh_run, sandbox, config) == ["ok"]
+    assert not (sandbox.home / "pwned").exists()

@@ -61,14 +61,11 @@
   # ssh, scp, sftp and sshfs
   # Load ssh hosts from ~/.ssh/config
   if [[ -r ~/.ssh/config ]]; then
-    local ssh_hosts='
-      typeset -a reply
-      reply=( $(sed -n '\''/^Host\s*/{s///g;s/*//g;s/ /\n/g; p};'\'' <~/.ssh/config | sort) );
-    '
-    zstyle -e ':completion:*:scp:*' hosts $ssh_hosts
-    zstyle -e ':completion:*:sftp:*' hosts $ssh_hosts
-    zstyle -e ':completion:*:ssh:*' hosts $ssh_hosts
-    zstyle -e ':completion:*:sshfs:*' hosts $ssh_hosts
+    autoload -Uz __zk_completion__ssh_hosts
+    zstyle -e ':completion:*:scp:*' hosts __zk_completion__ssh_hosts
+    zstyle -e ':completion:*:sftp:*' hosts __zk_completion__ssh_hosts
+    zstyle -e ':completion:*:ssh:*' hosts __zk_completion__ssh_hosts
+    zstyle -e ':completion:*:sshfs:*' hosts __zk_completion__ssh_hosts
   fi
   # Don't complete users for ssh, scp, sftp and sshfs
   zstyle ':completion:*:scp:*' users ''

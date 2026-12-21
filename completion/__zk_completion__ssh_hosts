@@ -1,0 +1,53 @@
+# Set $reply to the host names declared in ~/.ssh/config and the files it includes
+__zk_completion__ssh_hosts() {
+  emulate -L zsh
+  # Include arguments are globbed below. No qualifiers and no extended globbing,
+  # so the config can't run code through patterns like `x(e:...:)`.
+  # A malformed pattern is kept as a literal path instead of aborting.
+  setopt no_bare_glob_qual no_extended_glob null_glob no_bad_pattern
+
+  local -a queue=( ~/.ssh/config ) words hosts
+  local -A seen
+  local file line arg
+  while (( $#queue )); do
+    file=$queue[1]
+    shift queue
+    [[ -f $file && -r $file && -z $seen[$file] ]] || continue
+    seen[$file]=1
+    while IFS= read -r line || [[ -n $line ]]; do
+      words=( ${=${line%$'\r'}} )
+      # The keyword may be separated from its arguments by one `=`, with or
+      # without whitespace around it: `Host=foo`, `Host =foo`, `Host = foo`.
+      if [[ $words[1] == *=* ]]; then
+        words[1]=( ${words[1]%%=*} ${words[1]#*=} )
+      elif [[ $words[2] == \=* ]]; then
+        words[2]=${words[2]#=}
+      fi
+      # Drop empty words, and everything from a word starting with `#` on (a comment).
+      words=( $words )
+      words=( ${(Q)words[1,${words[(i)\#*]}-1]} )
+      case ${(L)words[1]} in
+        host)
+          # Skip patterns, negations and leftovers of quoted multi-word
+          # arguments: none of them is a host name.
+          hosts+=( ${words[2,-1]:#(*[*?\"\']*|\!*)} )
+          ;;
+        include)
+          for arg in $words[2,-1]; do
+            # Tilde expansion; relative paths are relative to ~/.ssh, as in ssh.
+            if [[ $arg == \~ || $arg == \~/* ]]; then
+              arg=$HOME${arg#\~}
+            elif [[ $arg != /* ]]; then
+              arg=$HOME/.ssh/$arg
+            fi
+            # Like glob(3): quote everything, then re-enable only * ? [ ].
+            arg=${(b)arg}
+            arg=${${${${arg//\\\*/*}//\\\?/?}//\\\[/[}//\\\]/]}
+            queue+=( ${~arg} )
+          done
+          ;;
+      esac
+    done < $file
+  done
+  reply=( ${(ou)hosts} )
+}
