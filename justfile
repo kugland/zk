@@ -15,3 +15,6 @@ update-dircolors:
     TERM=xterm dircolors -b {{ quote(justfile_directory()) }}/dircolors.conf
     echo '}'
   ) > {{ quote(justfile_directory()) }}/aliases/__zk_dircolors
+
+test *args:
+  pytest {{args}}

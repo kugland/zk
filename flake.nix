@@ -26,10 +26,22 @@
         pkgs,
         config,
         ...
-      }: {
+      }: let
+        testInputs = [
+          pkgs.zsh
+          pkgs.git
+          pkgs.gitstatus
+          (pkgs.python3.withPackages (p: [p.pytest p.pexpect]))
+        ];
+      in {
         packages = {
           zsh-zk = pkgs.callPackage ./nix/package.nix {};
           default = config.packages.zsh-zk;
+        };
+
+        devShells.default = pkgs.mkShell {
+          packages = testInputs ++ [pkgs.just];
+          ZK_TEST_GITSTATUS = "${pkgs.gitstatus}";
         };
       };
 
