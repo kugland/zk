@@ -30,11 +30,16 @@ def preamble(
     gitstatus: Literal["fake", "real"] | None = None,
     interactive: bool = False,
 ) -> str:
-    if gitstatus is not None:
-        raise NotImplementedError("gitstatus modes arrive in a later task")
+    if gitstatus == "real":
+        raise NotImplementedError("real gitstatus arrives in a later task")
+    gitstatus_lines: list[str] = []
+    if gitstatus == "fake":
+        sandbox.add_fakes(["gitstatusd"])
+        gitstatus_lines = [f"source {shlex.quote(str(STUBS / 'gitstatus-fake.zsh'))}"]
     lines = [
         f"export PATH={shlex.quote(str(sandbox.bin))}",
         f"source {shlex.quote(str(STUBS / 'zsh-defer.zsh'))}",
+        *gitstatus_lines,
         *(f"zstyle {line}" for line in zstyles),
         setup,
         *(_load(p) for p in plugins),
