@@ -8,7 +8,7 @@
     emulate -LR zsh
     setopt local_options no_sh_word_split
 
-    (( ${+commands[gitstatusd]} && ${+functions[gitstatus_start]} )) || return 0
+    (( ${+functions[gitstatus_start]} )) || return 0
 
     typeset -g __zk_git__status=''
 

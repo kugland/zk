@@ -72,10 +72,22 @@ def test_not_started_outside_repo(run_in_repo, sandbox):
     assert r.out == ""
 
 
-def test_noop_without_gitstatusd(run_in_repo, sandbox):
+def test_starts_without_gitstatusd_on_path(run_in_repo, sandbox):
+    # Upstream gitstatus finds its daemon via GITSTATUS_DAEMON, its usrbin/ or its cache dir;
+    # it is never required to be on $PATH.
     write_vcs(sandbox, LOCAL_BRANCH="main")
-    r = run_in_repo(f"rm -f -- $ZK_TEST_ROOT/bin/gitstatusd; rehash; cd repo; {PRECMD}")
+    r = run_in_repo(f'rm -f -- $ZK_TEST_ROOT/bin/gitstatusd; rehash; cd repo; {PRECMD}; '
+                    'print -rn -- "$__zk_git__status"')
     assert r.status == 0, r.err
+    assert calls(sandbox) == [START, "query MY"]
+    assert r.out == " git main"
+
+
+def test_noop_without_gitstatus_plugin(run_in_repo, sandbox):
+    write_vcs(sandbox, LOCAL_BRANCH="main")
+    r = run_in_repo(f"unfunction gitstatus_start gitstatus_stop gitstatus_query; cd repo; {PRECMD}")
+    assert r.status == 0, r.err
+    assert r.err == ""
     assert calls(sandbox) == []
 
 
