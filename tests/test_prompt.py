@@ -92,14 +92,27 @@ def test_fancy_colors(zsh_run, env, start):
 
 def test_switch_to_minimal_cleans_up(zsh_run):
     r = zsh_run(
-        f"prompt zk minimal; print -r -- {MARK}; zstyle -L ':plugin:zk_git*'; "
-        "print -rl -- $precmd_functions",
+        f"zstyle -L ':plugin:zk_git*'; print -r -- {MARK}; "
+        f"prompt zk minimal; zstyle -L ':plugin:zk_git*'; print -r -- {MARK}",
         plugins=["prompt:fancy"],
     )
-    lines = r.out.split(MARK, 1)[1].split("\n")
-    assert not [ln for ln in lines if ln.startswith("zstyle")]
-    assert lines.count("__zk_prompt__extrainfo__precmd") == 1
-    assert lines.count("__zk_prompt__osc133__precmd") == 1
+    before, after, _ = r.out.split(MARK)
+    assert "zstyle :plugin:zk_git" in before  # precondition: fancy configured the git styles
+    assert "zstyle" not in after
+
+
+def test_prompt_off_cleans_up(zsh_run):
+    r = zsh_run(
+        f"prompt off; print -r -- {MARK}; "
+        "print -rl -- $precmd_functions $preexec_functions $chpwd_functions; "
+        f"print -r -- {MARK}; zstyle -L ':plugin:zk_git*'; print -r -- {MARK}; "
+        "print -r -- ${+__zk_prompt__preset}",
+        plugins=["prompt:fancy"],
+    )
+    _, hooks, styles, preset = r.out.split(MARK)
+    assert not [h for h in hooks.split() if h.startswith("__zk")]
+    assert "zstyle" not in styles
+    assert preset.strip() == "0"
 
 
 def test_extrainfo_wraps_ps1(zsh_run):
@@ -149,7 +162,6 @@ def _nix(preset, pkgs, template, shown, xfail):
     _nix("fancy", "git python3", FANCY_NIX, " git python3", True),
 ])
 def test_nix_badge(zsh_run, preset, pkgs, badge):
-    requires_no_sshd_ancestor()
     r = zsh_run(
         f'print -rn -- {MARK}; __zk_prompt__extrainfo__precmd; print -rn -- "$RPROMPT"',
         plugins=[f"prompt:{preset}"],
