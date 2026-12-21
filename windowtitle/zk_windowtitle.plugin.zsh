@@ -19,7 +19,7 @@
     local -a tail=()
     local prefix=''
     [[ $1 == /* ]] && prefix='/'
-    local -i next=0
+    local -i next=0 i
     for i in {1..$#split}; do
       (( ${#split[$i]} > $(( elm_maxlen + 3 )) )) && split[$i]=${split[$i]:0:$elm_maxlen}…
     done

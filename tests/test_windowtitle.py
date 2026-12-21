@@ -90,3 +90,21 @@ def test_long_command_is_truncated(zsh_session):
     s = zsh_session(plugins=["windowtitle"])
     out = s.run("true " + "a" * 60)
     assert title("true " + "a" * 26 + "… • ~").encode() in out
+
+
+def test_functions_do_not_leak_globals(zsh_run):
+    long = "/aaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/cccccccccc/dddddddddd"
+    r = zsh_run(
+        f'''
+        before=(${{(k)parameters}} before)
+        __zk_windowtitle__ellipsize {long}
+        __zk_windowtitle__replace_cntl $'a\\tb'
+        __zk_windowtitle__preexec x {"y" * 60} z
+        __zk_windowtitle__precmd
+        print -rn -- {MARK}
+        print -rl -- ${{${{(k)parameters}}:|before}}
+        ''',
+        plugins=["windowtitle"],
+    )
+    # REPLY is the documented return channel of ellipsize/replace_cntl.
+    assert sorted(after_mark(r.out).split()) == ["REPLY"]
