@@ -37,3 +37,18 @@ def test_close_terminates_process(zsh_session):
 def test_run_ignores_unconsumed_prompt(zsh_session):
     s = zsh_session(); s.type("true", keys.ENTER)
     assert b"42\r\n" in s.run("print -r -- $((6*7))")
+
+def test_startup_failure_reports_transcript(zsh_session):
+    with pytest.raises(SessionTimeout) as excinfo:
+        zsh_session(setup="print -r -- STARTUP-BYTES; exit 3")
+    msg = str(excinfo.value)
+    assert "transcript tail" in msg
+    assert "STARTUP-BYTES" in msg
+
+def test_expect_across_ready_marker_keeps_counter(zsh_session):
+    s = zsh_session()
+    s.type("print -r -- one", keys.ENTER, "print -r -- two", keys.ENTER)
+    s.expect(b"two\r\n")  # consumes the prompt marker printed after "one"
+    assert s._last["ready"] == 2
+    s.wait_ready()
+    assert b"42\r\n" in s.run("print -r -- $((6*7))")

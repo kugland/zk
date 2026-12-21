@@ -54,6 +54,8 @@ class ZshSession:
             dimensions=(rows, columns),
             timeout=timeout,
         )
+        # Marker sync makes pexpect's default 50 ms pre-send delay pointless.
+        self._child.delaybeforesend = None
         self._child.logfile_read = self._log
         try:
             self.startup = self.wait_ready()
@@ -86,7 +88,11 @@ class ZshSession:
             raise self._fail(data) from None
         except pexpect.EOF:
             raise self._fail(data, "hit EOF") from None
-        return self._child.before
+        before: bytes = self._child.before
+        # Ready markers consumed here must still advance the counter.
+        for m in READY_RE.finditer(before):
+            self._last["ready"] = max(self._last["ready"], int(m.group(1)))
+        return before
 
     def _wait_marker(self, kind: str) -> bytes:
         """Wait for a `kind` marker newer than any seen; stale ones are skipped.
@@ -130,4 +136,7 @@ class ZshSession:
         return Buffer(text, int(cursor))
 
     def close(self) -> None:
+        # force=True signals only the zsh pid. That suffices: monitor-mode jobs get their own
+        # process groups and zsh HUPs them on exit (test_daemon_exits_with_session covers
+        # gitstatusd).
         self._child.close(force=True)

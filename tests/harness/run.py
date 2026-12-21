@@ -1,5 +1,7 @@
 """Tier-1 runner: one non-interactive `zsh -f -c` per call, no controlling tty."""
 
+import os
+import signal
 import subprocess
 import textwrap
 from collections.abc import Mapping, Sequence
@@ -41,12 +43,23 @@ def zsh_run(
     sandbox.add_tools(tools)
     sandbox.add_fakes(fakes)
     script = preamble(sandbox, plugins=plugins, zstyles=zstyles, setup=setup, gitstatus=gitstatus)
-    p = subprocess.run(
+    with subprocess.Popen(
         [ZSH, "-f", "-c", script + "\n" + textwrap.dedent(snippet)],
         cwd=sandbox.home,
         env=sandbox.env_with(env),
-        capture_output=True,
-        timeout=timeout,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         start_new_session=True,
-    )
-    return Result(p.stdout, p.stderr, p.returncode)
+    ) as proc:
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            # The shell leads its own session/group; kill background children too.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.communicate()
+            raise subprocess.TimeoutExpired(exc.cmd, timeout, exc.output, exc.stderr) from None
+    return Result(out, err, proc.returncode)
