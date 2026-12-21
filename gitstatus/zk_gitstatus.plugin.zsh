@@ -1,6 +1,7 @@
 () {
   emulate -LR zsh
   zmodload zsh/parameter
+  zmodload -F zsh/datetime p:EPOCHSECONDS
   zmodload -F zsh/stat b:zstat
   autoload -Uz add-zsh-hook
 
@@ -18,7 +19,11 @@
         [[ -d "$curdir/.git" || -f "$curdir/.git" ]] && break  # Stop once we find a git repo.
         curdir="${curdir:h}"                  # Go up one level.
       done
-      [[ ! -d "$curdir/.git" && ! -f "$curdir/.git" ]] && return 1  # Not a git repo.
+      if [[ ! -d "$curdir/.git" && ! -f "$curdir/.git" ]]; then  # Not a git repo.
+        # Stop the daemon once no prompt has been shown in a repo for 10 minutes.
+        (( __zk_git__last_active && EPOCHSECONDS > __zk_git__last_active + 600 )) && __zk_git__stop
+        return 1
+      fi
 
       # gitstatusd caches repos by path, so if a different repo now sits at a path it has
       # already seen, it keeps reporting the old repo's index. Detect that by remembering the
@@ -29,11 +34,7 @@
         local id="$st[device]:$st[inode]"
         if [[ -n ${__zk_git__gitdir_ids[$curdir]} && ${__zk_git__gitdir_ids[$curdir]} != $id ]]
         then
-          if (( __zk_git__last_active != 0 )); then
-            gitstatus_stop MY
-            __zk_git__last_active=0
-          fi
-          __zk_git__gitdir_ids=()
+          __zk_git__stop
         fi
         __zk_git__gitdir_ids[$curdir]=$id
       fi
@@ -56,11 +57,7 @@
         || {
           # If the styles are unset, we will assume the user doesn't want gitstatus, so we'll
           # stop it if it's running. This will happen when switching to zk minimal theme.
-          if (( __zk_git__last_active != 0 )); then
-            gitstatus_stop MY
-            __zk_git__last_active=0
-          fi
-          __zk_git__gitdir_ids=()
+          __zk_git__stop
           return 1
         }
 
@@ -94,17 +91,17 @@
     }
   }
 
-  __zk_git__periodic() {
+  # Stops the daemon if it is running and forgets the repos it has seen.
+  __zk_git__stop() {
     emulate -LR zsh
-    if (( $EPOCHSECONDS > ($__zk_git__last_active + 600) )); then
-      __zk_git__last_active=0
-      __zk_git__gitdir_ids=()
+    if (( __zk_git__last_active != 0 && ${+functions[gitstatus_stop]} )); then
       gitstatus_stop MY
     fi
+    __zk_git__last_active=0
+    __zk_git__gitdir_ids=()
   }
 
   typeset -gi __zk_git__last_active=0
   typeset -gA __zk_git__gitdir_ids=()
   add-zsh-hook precmd __zk_git__precmd
-  add-zsh-hook periodic __zk_git__periodic
 }

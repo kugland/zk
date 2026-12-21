@@ -119,18 +119,45 @@ def test_stops_when_styles_removed(run_in_repo, sandbox):
     assert r.out == ""
 
 
+def at(t, cmd):
+    """Run cmd with EPOCHSECONDS frozen at 1000000 + t, so idle boundaries are exact."""
+    return f"() {{ local -h EPOCHSECONDS=$(( 1000000 + {t} )); {cmd} }}; "
+
+
 @pytest.mark.parametrize("idle,stops", [(601, True), (600, False)], ids=["601-stop", "600-keep"])
-def test_periodic_stops_after_idle(run_in_repo, sandbox, idle, stops):
+def test_stops_after_idle_outside_repo(run_in_repo, sandbox, idle, stops):
+    # Driven by precmd alone: zsh never runs periodic hooks unless $PERIOD is set.
     write_vcs(sandbox, LOCAL_BRANCH="main")
-    # Freeze the clock for both calls so the 600 s boundary is exact.
-    r = run_in_repo(f"cd repo; () {{ local -h EPOCHSECONDS=1000000; {PRECMD} }}; "
-                    f"() {{ local -h EPOCHSECONDS=$(( 1000000 + {idle} )); __zk_git__periodic }}")
+    r = run_in_repo("unset PERIOD; cd repo; " + at(0, PRECMD) + "cd ..; " + at(idle, PRECMD)
+                    + "true")
     assert r.status == 0, r.err
-    log = calls(sandbox)
     if stops:
-        assert log[-1] == "stop MY"
+        assert calls(sandbox) == [START, "query MY", "stop MY"]
     else:
-        assert not any(line.startswith("stop") for line in log)
+        assert calls(sandbox) == [START, "query MY"]
+
+
+def test_restarts_after_idle_stop(run_in_repo, sandbox):
+    write_vcs(sandbox, LOCAL_BRANCH="main")
+    r = run_in_repo("cd repo; " + at(0, PRECMD) + "cd ..; " + at(601, PRECMD)
+                    + at(602, PRECMD) + "cd repo; " + at(603, PRECMD))
+    assert r.status == 0, r.err
+    assert calls(sandbox) == [START, "query MY", "stop MY", START, "query MY"]
+
+
+def test_kept_while_idle_inside_repo(run_in_repo, sandbox):
+    write_vcs(sandbox, LOCAL_BRANCH="main")
+    r = run_in_repo("cd repo; " + at(0, PRECMD) + at(3600, PRECMD))
+    assert r.status == 0, r.err
+    assert calls(sandbox) == [START, "query MY", "query MY"]
+
+
+def test_idle_check_without_gitstatus_stop(run_in_repo, sandbox):
+    write_vcs(sandbox, LOCAL_BRANCH="main")
+    r = run_in_repo("cd repo; " + at(0, PRECMD) + "unfunction gitstatus_stop; cd ..; "
+                    + at(601, PRECMD) + "true")
+    assert r.status == 0, r.err
+    assert r.err == ""
 
 
 def test_restarts_daemon_when_repo_replaced(run_in_repo, sandbox):
