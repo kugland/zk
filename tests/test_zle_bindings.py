@@ -58,10 +58,7 @@ ROWS: list[tuple[str, str, str]] = [
     ti("ctrl-left", "kLFT5", "backward-word"),
     lit("ctrl-left", "^[Od", "backward-word"),
     ti("ctrl-right", "kRIT5", "forward-word"),
-    pytest.param(
-        *lit("ctrl-right", "^[Oc", "forward-word"),
-        marks=pytest.mark.xfail(reason="Known bug #1: Ctrl+→ ^[Oc bound to forward-char"),
-    ),
+    lit("ctrl-right", "^[Oc", "forward-word"),
     lit("ctrl-alt-left", "^[[1;7D", "beginning-of-line"),
     lit("ctrl-alt-left", "^[^[Od", "beginning-of-line"),
     lit("ctrl-alt-right", "^[[1;7C", "end-of-line"),

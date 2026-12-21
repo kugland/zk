@@ -74,7 +74,7 @@ setopt interactive_comments no_beep no_correct
     _ Ctrl_←        ${terminfo[kLFT5]:-_}   backward-word \
                     '^[Od'                  backward-word \
     _ Ctrl_→        ${terminfo[kRIT5]:-_}   forward-word \
-                    '^[Oc'                  forward-char \
+                    '^[Oc'                  forward-word \
     _ Ctrl_Alt_←    '^[[1;7D'               beginning-of-line \
                     '^[^[Od'                beginning-of-line \
     _ Ctrl_Alt_→    '^[[1;7C'               end-of-line \
