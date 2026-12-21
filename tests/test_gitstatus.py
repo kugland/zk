@@ -1,12 +1,6 @@
 import pytest
+from harness.gitfmt import STYLES, seg
 
-STYLES = [
-    ":plugin:zk_git identifier git",
-    ":plugin:zk_git styles WHERE_TAG '#' WHERE_COMMIT '@' STASHES '*' NUM_STAGED + "
-    "NUM_UNSTAGED '~' NUM_UNTRACKED '?' NUM_CONFLICTED '!' COMMITS_BEHIND '<' "
-    "COMMITS_AHEAD '>' PUSH_COMMITS_BEHIND '{' PUSH_COMMITS_AHEAD '}' ACTION A: "
-    "LARGE_REPO '(large)'",
-]
 START = "start -e -s-1 -u-1 -c-1 -d-1 -t0.2 -m5000 MY"
 PRECMD = "__zk_git__precmd"
 
@@ -19,10 +13,6 @@ def write_vcs(sandbox, **fields):
 def calls(sandbox):
     log = sandbox.root / "gitstatus.log"
     return log.read_text().splitlines() if log.exists() else []
-
-
-def seg(style, value):
-    return f" {style}{value}%b%f%{{\x1b[0m%}}"
 
 
 @pytest.fixture
