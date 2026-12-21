@@ -116,8 +116,14 @@ setopt interactive_comments no_beep no_correct
   WORDCHARS=${${WORDCHARS:s#/#}:s#.#}
 
 
-  # Enable application mode when ZLE inits, disable it when ZLE finishes
-  __zk_zle__appmode_line_init() { (( ${+terminfo[smkx]} )) && echoti smkx; }
+  # Enable application mode when ZLE inits, disable it when ZLE finishes.
+  # Only cursor-key mode (DECCKM) is wanted, so drop keypad application mode
+  # (DECKPAM, \e=) from smkx: under it, numpad Enter sends kent (\eOM on xterm,
+  # VTE, alacritty), the sequence Konsole sends for Shift+Enter. rmkx's \e>
+  # (DECKPNM) only restores the default numeric keypad.
+  __zk_zle__appmode_line_init() {
+    (( ${+terminfo[smkx]} )) && print -rn -- "${terminfo[smkx]//$'\e='}"
+  }
   __zk_zle__appmode_line_finish() { (( ${+terminfo[rmkx]} )) && echoti rmkx; }
   add-zle-hook-widget line-init __zk_zle__appmode_line_init
   add-zle-hook-widget line-finish __zk_zle__appmode_line_finish

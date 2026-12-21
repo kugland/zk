@@ -20,6 +20,15 @@ def test_shift_enter_inserts_newline_at_cursor(zsh_session, key):
     assert s.buffer() == Buffer("a\nb", 2)
 
 
+def test_line_init_sets_cursor_keys_mode_but_not_keypad_mode(zsh_session):
+    # Keypad application mode (DECKPAM, ESC =) makes numpad Enter send ESC O M on
+    # xterm/VTE/alacritty, which is bound to Shift+Enter (Konsole's sequence).
+    s = zsh_session(plugins=["zle"], env={"TERM": "xterm-256color"})
+    s.buffer()
+    assert b"\x1b[?1h" in s.transcript
+    assert b"\x1b=" not in s.transcript
+
+
 @pytest.mark.parametrize("home,end", [
     (keys.CTRL_HOME, keys.CTRL_END),
     (keys.CTRL_HOME_ALT, keys.CTRL_END_ALT)], ids=["csi", "caret"])
