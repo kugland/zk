@@ -52,3 +52,23 @@ def test_stale_dump_is_refreshed(zsh_run, sandbox):
     )
     calls = (sandbox.root / "compinit.log").read_text().splitlines()
     assert any("-d" in c.split() and "-C" not in c.split() for c in calls)
+
+
+def test_full_compinit_refreshes_dump_mtime(zsh_run, sandbox):
+    dump = sandbox.root / "cache" / "zcompdump"
+    zsh_run("true", plugins=["completion"])
+    assert dump.stat().st_size > 0
+    old = time.time() - 3 * 86400
+    os.utime(dump, (old, old))
+    zsh_run("true", plugins=["completion"])
+    assert dump.stat().st_mtime > time.time() - 600
+
+
+def test_fresh_dump_skips_full_compinit(zsh_run, sandbox):
+    (sandbox.root / "cache" / "zcompdump").write_text("")
+    zsh_run(
+        "true", plugins=["completion"],
+        setup=SETUP + '; compinit() { print -r -- "compinit $*" >> $ZK_TEST_ROOT/compinit.log }',
+    )
+    calls = (sandbox.root / "compinit.log").read_text().splitlines()
+    assert calls and all("-C" in c.split() for c in calls)

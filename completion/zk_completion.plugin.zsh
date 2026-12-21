@@ -4,17 +4,21 @@
   autoload -Uz compinit
   zmodload -F zsh/stat b:zstat
   zmodload -F zsh/datetime p:EPOCHSECONDS
-  zmodload -mF zsh/files b:zf_chmod b:zf_chown b:zf_mkdir
+  zmodload -mF zsh/files b:zf_chmod b:zf_chown b:zf_mkdir b:zf_rm
 
   local xdg_cache_home=${XDG_CACHE_HOME:-$HOME/.cache}
   local zcompdump="${xdg_cache_home}/zcompdump"
-  local zcompdump_mtime=$( [[ -e "$zcompdump" ]] && zstat +mtime "$zcompdump" || print 0 )
+  local -a zcompdump_mtime=(0)
+  [[ -e $zcompdump ]] && zstat -A zcompdump_mtime +mtime -- $zcompdump
   local zcompcache="${xdg_cache_home}/zcompcache"
   zf_mkdir -p $zcompcache
   zf_chmod 0700 $zcompcache
   zf_chown $UID:$GID $zcompcache
 
-  if (( (EPOCHSECONDS - zcompdump_mtime) > 86400 )); then
+  if (( (EPOCHSECONDS - zcompdump_mtime[1]) > 86400 )); then
+    # A full compinit keeps a dump it still considers valid without rewriting it,
+    # so its mtime would never move. Remove it to force a rebuild.
+    zf_rm -f -- $zcompdump
     compinit -d $zcompdump
   else
     compinit -C -d $zcompdump
