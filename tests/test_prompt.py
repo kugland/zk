@@ -1,0 +1,190 @@
+import os
+
+import pytest
+from harness import keys
+from harness.sandbox import REPO
+
+MARK = "MARK:"
+NUL = "\0"
+OSC_I = "%{\x1b]133;P;k=i\x1b\\%}"
+OSC_B = "%{\x1b]133;B\x1b\\%}"
+
+
+def wrap(kind, s):
+    return f"%{{\x1b]133;P;k={kind}\x1b\\%}}{s}%{{\x1b]133;B\x1b\\%}}"
+
+
+def requires_no_sshd_ancestor():
+    pid = os.getpid()
+    while pid > 1:
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                pid = int(f.read().rpartition(")")[2].split()[1])
+            exe = os.path.basename(os.readlink(f"/proc/{pid}/exe"))
+        except OSError:
+            return
+        if exe == "sshd":
+            pytest.skip("running under sshd")
+
+
+# Literals copied from prompt/prompt_zk_setup (private-use glyphs written as escapes).
+SIMPLE = {
+    "PS1": "%B%F{%(!.1.2)}%(!..%n@)%m%f:%F{blue}%~%f%b%# ",
+    "RPROMPT": "%(0?.. %K{1}%B%7F %? %f%b%k )${__zk_git__status:-}",
+    "PS2": "%(1_.».)%(2_.».)%(3_.».)%(4_.».)%(5_.».)%(6_.».)%(7_.».)%(8_.».) ",
+    "RPS2": "%B%F{black}[%f%b${${(%):-%^}/#%/cont}%B%F{black}]%f%b",
+    "PROMPT_EOL_MARK": "%B%F{243}¤%f%b",
+}
+FANCY = {
+    "PS1": (
+        "%K{%(!.167.28)}%B%F{255} %(!..%n@)%m%b%F{%(!.167.28)}%K{67}\ue0b4 "
+        "%B%F{255}%~%b%F{67}%K{%(!.167.28)}\ue0b4%k%F{%(!.167.28)}\ue0b4%f "
+    ),
+    "RPROMPT": "%(0?.. %1F\ue0b6%K{1}%B%7F%?%f%b%k%1F\ue0b4%f )${__zk_git__status:-}",
+    "PS2": "%(1_.\u27e9.)%(2_.\u27e9.)%(3_.\u27e9.)%(4_.\u27e9.)"
+           "%(5_.\u27e9.)%(6_.\u27e9.)%(7_.\u27e9.)%(8_.\u27e9.) ",
+    "RPS2": "%B%F{black}[%f%b${${(%):-%^}/#%/cont}%B%F{black}]%f%b",
+    "PROMPT_EOL_MARK": "%B%F{243}¤%f%b",
+}
+MINIMAL = {
+    "PS1": "%B%F{%(!.1.2)}%#%b%f ",
+    "RPROMPT": "",
+    "PS2": "%_> ",
+    "RPS2": "",
+    "PROMPT_EOL_MARK": "%S%%%s",
+}
+PRESETS = {"simple": SIMPLE, "fancy": FANCY, "minimal": MINIMAL}
+VARS = ("PS1", "RPROMPT", "PS2", "RPS2", "PROMPT_EOL_MARK")
+
+
+@pytest.mark.parametrize("preset", PRESETS)
+def test_preset_strings(zsh_run, preset):
+    r = zsh_run(
+        f'print -rn -- {MARK}; print -rn -- "$PS1"$\'\\0\'"$RPROMPT"$\'\\0\'"$PS2"$\'\\0\'"$RPS2"$\'\\0\'"$PROMPT_EOL_MARK"',
+        plugins=[f"prompt:{preset}"],
+    )
+    want = dict(PRESETS[preset])
+    want["PS2"] = wrap("s", want["PS2"])
+    want["RPS2"] = wrap("r", want["RPS2"])
+    got = r.out.split(MARK, 1)[1].split(NUL)
+    assert dict(zip(VARS, got)) == want
+
+
+def test_invalid_preset(zsh_run):
+    r = zsh_run(
+        # promptinit's `prompt` wrapper always returns 0, so call the setup function directly.
+        f"fpath=({REPO}/prompt $fpath); autoload -Uz prompt_zk_setup; "
+        'prompt_zk_setup bogus; print "rc=$?"'
+    )
+    assert "prompt_zk_setup: valid presets are 'simple', 'fancy', and 'minimal'." in r.out
+    assert "rc=1" in r.out
+
+
+@pytest.mark.parametrize("env,start", [
+    ({"TERM": "xterm"}, "%K{%(!.red.green)}"),
+    ({"TERM": "xterm-256color"}, "%K{%(!.167.28)}"),
+    ({"TERM": "xterm-256color", "COLORTERM": "truecolor"}, "%K{%(!.#b24742.#47a730)}"),
+], ids=["8", "256", "truecolor"])
+def test_fancy_colors(zsh_run, env, start):
+    r = zsh_run(f'print -rn -- {MARK}; print -rn -- "$PS1"', plugins=["prompt:fancy"], env=env)
+    assert r.out.split(MARK, 1)[1].startswith(start)
+
+
+def test_switch_to_minimal_cleans_up(zsh_run):
+    r = zsh_run(
+        f"prompt zk minimal; print -r -- {MARK}; zstyle -L ':plugin:zk_git*'; "
+        "print -rl -- $precmd_functions",
+        plugins=["prompt:fancy"],
+    )
+    lines = r.out.split(MARK, 1)[1].split("\n")
+    assert not [ln for ln in lines if ln.startswith("zstyle")]
+    assert lines.count("__zk_prompt__extrainfo__precmd") == 1
+    assert lines.count("__zk_prompt__osc133__precmd") == 1
+
+
+def test_extrainfo_wraps_ps1(zsh_run):
+    requires_no_sshd_ancestor()
+    r = zsh_run(
+        f"print -rn -- {MARK}; orig=$PS1; __zk_prompt__extrainfo__precmd; "
+        "print -rn -- \"$PS1\"$'\\0'; __zk_prompt__extrainfo__preexec; "
+        "[[ $PS1 == $orig ]] && print -n restored",
+        plugins=["prompt"],
+    )
+    first, _, rest = r.out.split(MARK, 1)[1].partition(NUL)
+    assert first == OSC_I + SIMPLE["PS1"] + OSC_B
+    assert rest == "restored"
+
+
+@pytest.mark.parametrize("preset,badge", [
+    ("simple", "%B%F{black}[%b%fssh%B%F{black}]%b%f "),
+    ("fancy", "%K{yellow}%B%F{white} ssh %f%b%k"),
+])
+def test_ssh_badge(zsh_run, preset, badge):
+    r = zsh_run(
+        f'print -rn -- {MARK}; __zk_prompt__extrainfo__precmd; print -rn -- "$PS1"',
+        plugins=[f"prompt:{preset}"],
+        env={"SSH_CONNECTION": "1 2 3 4"},
+    )
+    assert r.out.split(MARK, 1)[1].startswith(OSC_I + badge)
+
+
+BUG4 = pytest.mark.xfail(reason="Known bug #4: nix badge never lists packages")
+SIMPLE_NIX = "  %K{blue}%B %F{cyan}nix%F{white}{} %b%f%k"
+FANCY_NIX = "  %F{blue}\ue0b6%K{blue}%B%F{cyan}\U000f1105%F{white}{}%b%k%F{blue}\ue0b4%f"
+
+
+def _nix(preset, pkgs, template, shown, xfail):
+    marks = [BUG4] if xfail else []
+    return pytest.param(preset, pkgs, template.replace("{}", shown), marks=marks,
+                        id=f"{preset}-{pkgs or 'none'}".replace(" ", "_"))
+
+
+@pytest.mark.parametrize("preset,pkgs,badge", [
+    _nix("simple", "", SIMPLE_NIX, "", False),
+    _nix("simple", "git", SIMPLE_NIX, " git", True),
+    _nix("simple", "git python3", SIMPLE_NIX, " git python3", True),
+    _nix("simple", "averylongpackagename", SIMPLE_NIX, " averylongpa…", True),
+    _nix("simple", "git python3 nodejs ripgrep", SIMPLE_NIX, " git python3 …", True),
+    _nix("fancy", "", FANCY_NIX, "", False),
+    _nix("fancy", "git python3", FANCY_NIX, " git python3", True),
+])
+def test_nix_badge(zsh_run, preset, pkgs, badge):
+    requires_no_sshd_ancestor()
+    r = zsh_run(
+        f'print -rn -- {MARK}; __zk_prompt__extrainfo__precmd; print -rn -- "$RPROMPT"',
+        plugins=[f"prompt:{preset}"],
+        fakes=["nix-shell"],
+        env={"IN_NIX_SHELL": "impure", "NIX_SHELL_PACKAGES": pkgs},
+    )
+    assert r.out.split(MARK, 1)[1].endswith(badge + OSC_B)
+
+
+def test_osc7_percent_encodes(zsh_run, sandbox):
+    (sandbox.home / "a b%c" / "é").mkdir(parents=True)
+    r = zsh_run(
+        "HOST=h; cd 'a b%c/é'; __zk_prompt__osc7__chpwd",
+        plugins=["prompt"],
+    )
+    assert r.stdout.endswith(
+        b"\x1b]7;file://h" + f"{sandbox.home}/a%20b%25c/%C3%A9".encode() + b"\x1b\\"
+    )
+
+
+def test_osc133_command_start(zsh_session):
+    s = zsh_session(plugins=["zle", "prompt"])
+    assert b"\x1b]133;C;true\x1b\\" in s.run("true")
+
+
+@pytest.mark.xfail(reason="Known bug #6: osc133 never sets __zk_prompt__osc133__executed, "
+                          "so the D (command finished) marker is never emitted")
+def test_osc133_command_end(zsh_session):
+    s = zsh_session(plugins=["zle", "prompt"])
+    out = s.run("true")
+    assert b"\x1b]133;D;err=0;aid=" in out[out.index(b"\x1b]133;C;true\x1b\\"):]
+    assert b"\x1b]133;D;err=1;aid=" in s.run("false")
+
+
+def test_osc133_cancel(zsh_session):
+    s = zsh_session(plugins=["zle", "prompt"])
+    s.type("abc", keys.ctrl("d"))
+    assert b"\x1b]133;D;err=CANCEL;aid=" in s.wait_ready()
