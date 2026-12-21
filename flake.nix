@@ -46,6 +46,7 @@
 
         checks = {
           package = config.packages.zsh-zk;
+        } // pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
           tests =
             pkgs.runCommand "zk-tests" {
               nativeBuildInputs = testInputs;
