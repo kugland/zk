@@ -92,6 +92,39 @@ def test_long_command_is_truncated(zsh_session):
     assert title("true " + "a" * 26 + "… • ~").encode() in out
 
 
+def test_replace_cntl_whole_ascii_range_and_c1_untouched(zsh_run):
+    # One string holding every code point 0x00-0x7f (NUL included), C1 controls
+    # (which must pass through unchanged), and some non-ASCII text.
+    cps = [*range(0x80), 0x80, 0x85, 0x9b, 0x9f, 0xe9, 0x2603]
+    r = zsh_run(
+        f'''
+        s=
+        for i in {" ".join(map(str, cps))}; do s+=${{(#)i}}; done
+        print -rn -- {MARK}
+        __zk_windowtitle__replace_cntl "$s"
+        print -rn -- "$REPLY"
+        ''',
+        plugins=["windowtitle"],
+    )
+
+    def picture(cp: int) -> str:
+        if cp < 0x20:
+            return chr(0x2400 + cp)
+        if cp == 0x7f:
+            return chr(0x2421)
+        return chr(cp)
+
+    assert after_mark(r.out) == "".join(map(picture, cps))
+
+
+def test_replace_cntl_example(zsh_run):
+    r = zsh_run(
+        f'''print -rn -- {MARK}; __zk_windowtitle__replace_cntl $'a\\x01b\\x7fc\\x1b'; print -rn -- "$REPLY"''',
+        plugins=["windowtitle"],
+    )
+    assert after_mark(r.out) == "a␁b␡c␛"
+
+
 def test_functions_do_not_leak_globals(zsh_run):
     long = "/aaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/cccccccccc/dddddddddd"
     r = zsh_run(

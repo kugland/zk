@@ -45,12 +45,11 @@
   # representations (U+2400 + code point for 0x00-0x1F, U+2421 for DEL).
   __zk_windowtitle__replace_cntl() {
     emulate -LR zsh
-    REPLY="$1"
-    local -i i cp
-    for i in {0..31} 127; do
-      cp=$(( i == 127 ? 0x2421 : 0x2400 + i ))
-      REPLY=${REPLY//${(#)i}/${(#)cp}}
-    done
+    setopt local_options extended_glob
+    local MATCH MBEGIN MEND
+    # An explicit class rather than [[:cntrl:]], so C1 controls (U+0080-U+009F)
+    # are left alone.
+    REPLY=${1//(#m)[$'\x00'-$'\x1f'$'\x7f']/${(#)$(( #MATCH == 127 ? 0x2421 : 0x2400 + #MATCH ))}}
   }
 
   __zk_windowtitle__print_title() {
