@@ -3,7 +3,7 @@ import stat
 
 import pytest
 
-ENABLED = ("inc_append_history extended_history hist_ignore_all_dups hist_ignore_space "
+ENABLED = ("extended_history hist_ignore_all_dups hist_ignore_space "
            "hist_no_functions hist_reduce_blanks hist_verify share_history hist_fcntl_lock").split()
 
 
@@ -15,6 +15,13 @@ def test_options_set(zsh_run, option):
 
 def test_hist_beep_off(zsh_run):
     r = zsh_run("print -r -- $options[hist_beep]", plugins=["history"])
+    assert r.out == "off\n"
+
+
+# share_history already appends incrementally; the manual calls it mutually exclusive with these.
+@pytest.mark.parametrize("option", ["inc_append_history", "inc_append_history_time"])
+def test_exclusive_incremental_options_off_even_if_inherited(zsh_run, option):
+    r = zsh_run(f"print -r -- $options[{option}]", plugins=["history"], setup=f"setopt {option}")
     assert r.out == "off\n"
 
 

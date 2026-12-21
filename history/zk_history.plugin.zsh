@@ -3,7 +3,6 @@
   # function returns. Only $OPTS itself needs to be scoped to avoid leaking
   # a generic global name into the interactive shell.
   local -a OPTS=(
-    inc_append_history    # Append to history file incrementally.
     extended_history      # Timestamp and duration in history entries.
     hist_ignore_all_dups  # Don't record duplicate commands in history.
     hist_ignore_space     # Don't record commands starting with a space.
@@ -11,7 +10,10 @@
     hist_reduce_blanks    # Remove extra spaces from history.
     hist_verify           # History expansion just loads line.
     no_hist_beep          # Don't beep when searching history.
-    share_history         # Share history between multiple shells.
+    share_history         # Share history between multiple shells (appends incrementally).
+    # Per zshoptions(1), these are mutually exclusive with share_history.
+    no_inc_append_history
+    no_inc_append_history_time
   )
   [[ $OSTYPE = linux-* ]] && OPTS+=( hist_fcntl_lock )  # Use fcntl() to lock the history file.
   setopt ${OPTS[@]}
