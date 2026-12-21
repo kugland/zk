@@ -16,7 +16,7 @@ __zk_zle__dirstack() {
       (( $? )) && { zle reset-prompt && return; }
       local -i idx=${dir%% : *}
       (( idx < 2 )) && { zle reset-prompt && return; }
-      local dir=${dir##* : }
+      local dir=${dir#* : }
       local -a before=( ${dirstack[1,idx-1]} )
       local -a after=( ${dirstack[idx+1,-1]} )
 

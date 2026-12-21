@@ -39,3 +39,18 @@ def test_dirstack_empty_shows_message(zsh_session):
     s = zsh_session(plugins=["zle"], fakes=["fzf"])
     s.type(keys.ctrl("t"))
     s.expect(b"Directory stack is empty.")
+
+
+def test_dirstack_path_containing_separator(zsh_session, sandbox):
+    home = sandbox.home
+    for name in ("a : b", "d2", "d3"):
+        (home / name).mkdir()
+    s = zsh_session(plugins=["zle"], fakes=["fzf"],
+                    env={"ZK_FAKE_FZF_OUTPUT": f"2 : {home}/a : b\\0"})
+    s.run("pushd 'a : b' >/dev/null; pushd ../d2 >/dev/null; pushd ../d3 >/dev/null")
+    s.type(keys.ctrl("t"))
+    s.wait_ready()
+    s.run('print -rl -- "$PWD" $dirstack >$ZK_TEST_ROOT/state')
+    assert (sandbox.root / "state").read_text().splitlines() == [
+        f"{home}/a : b", f"{home}/a : b", f"{home}/d2", str(home),
+    ]
