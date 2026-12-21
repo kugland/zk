@@ -36,7 +36,7 @@ setopt interactive_comments no_beep no_correct
     _ Ctrl_Del      ${terminfo[kDC5]:-_}    delete-word \
                     '^[[3^'                 delete-word \
     _ Home          ${terminfo[khome]:-_}   beginning-of-line \
-                    ${terminfo[kHOM]:-_}   beginning-of-line \
+                    ${terminfo[kHOM]:-_}    beginning-of-line \
                     '^[OH'                  beginning-of-line \
                     '^[[H'                  beginning-of-line \
                     '^[[1;2H'               beginning-of-line \
