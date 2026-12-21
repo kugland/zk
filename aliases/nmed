@@ -2,16 +2,27 @@
 nmed() {
   emulate -LR zsh
 
-  local -i ZSH_HIGHLIGHT_MAXLENGTH=0
-  local old
+  local -i ZSH_HIGHLIGHT_MAXLENGTH=0 ret=0 rc
+  local old new
   for old in "$@"; do
-    local new="$old"
+    new="$old"
     if [[ -e "$old" ]]; then
       print -Pn '%B%6FOld name%b:%B%7F '
       print -r -- "$old"
-      vared -e -p '%B%6FNew name%b:%B%7F ' new && print -Pn '%b' && mv -i -v -- "$old" "$new"
+      {
+        vared -e -p '%B%6FNew name%b:%B%7F ' new
+      } always {
+        print -Pn '%b%f'  # Reset attributes even if vared fails or is interrupted.
+      }
+      rc=$?
+      if (( rc )); then
+        ret=$rc
+      elif [[ -n "$new" && "$new" != "$old" ]]; then
+        mv -i -v -- "$old" "$new" || ret=$?
+      fi
     else
       >&2 print -r "nmed: ‘$old’: File not found."
     fi
   done
+  return ret
 }
