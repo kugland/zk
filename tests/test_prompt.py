@@ -160,7 +160,7 @@ def test_nix_badge(zsh_run, preset, pkgs, badge):
 def test_osc7_percent_encodes(zsh_run, sandbox):
     (sandbox.home / "a b%c" / "é").mkdir(parents=True)
     r = zsh_run(
-        "HOST=h; cd 'a b%c/é'; __zk_prompt__osc7__chpwd",
+        "HOST=h; cd 'a b%c/é'; __zk_prompt__osc7__send",
         plugins=["prompt"],
     )
     assert r.stdout.endswith(
@@ -196,3 +196,9 @@ def test_osc133_cancel(zsh_session):
     s = zsh_session(plugins=["zle", "prompt"])
     s.type("abc", keys.ctrl("d"))
     assert b"\x1b]133;D;err=CANCEL;aid=" in s.wait_ready()
+
+
+def test_osc7_sent_at_every_prompt(zsh_session):
+    # Re-sent without a cd, so the terminal recovers after ssh or a nested shell set its own.
+    s = zsh_session(plugins=["zle", "prompt"])
+    assert b"\x1b]7;file://" in s.run("true")
