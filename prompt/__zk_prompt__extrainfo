@@ -10,7 +10,6 @@ __zk_prompt__extrainfo() {
 
     local func
     for func in ${__zk_prompt__extrainfo__funcs[@]}; do
-      (( ${__zk_prompt__extrainfo__added} )) && break
       local -A reply=()
       if $func; then
         (( ${+reply[before_prompt]} )) && PS1=${reply[before_prompt]}$PS1

@@ -141,6 +141,18 @@ def test_ssh_badge(zsh_run, preset, badge):
     assert r.out.split(MARK, 1)[1].startswith(OSC_I + badge)
 
 
+def test_ssh_badge_survives_preset_switch(zsh_run):
+    # Re-running the setup reassigns __zk_prompt__ssh_session, so it must not be readonly.
+    r = zsh_run(
+        f'prompt zk fancy; print -rn -- {MARK}; __zk_prompt__extrainfo__precmd; '
+        'print -rn -- "$PS1"',
+        plugins=["prompt:simple"],
+        env={"SSH_CONNECTION": "1 2 3 4"},
+    )
+    assert r.err == ""
+    assert r.out.split(MARK, 1)[1].startswith(OSC_I + "%K{yellow}%B%F{white} ssh %f%b%k")
+
+
 SIMPLE_NIX = "  %K{blue}%B %F{cyan}nix%F{white} %b%f%k"
 FANCY_NIX = "  %F{blue}\ue0b6%K{blue}%B%F{cyan}\U000f1105%F{white}%b%k%F{blue}\ue0b4%f"
 

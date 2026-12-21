@@ -22,7 +22,7 @@
     (( ${+commands[$grep]} )) && alias "$grep=command $grep --color=auto"
   done
 
-  # Alias python to python3 when not python doesn't exist
+  # Alias python to python3 when python doesn't exist
   (( ! ${+commands[python]} && ${+commands[python3]} )) && alias python=python3
 
   # Some aliases I like

@@ -23,8 +23,6 @@ __zk_prompt__ssh() {
     } && __zk_prompt__ssh_session=1
   fi
 
-  readonly __zk_prompt__ssh_session
-
   __zk_prompt__ssh__extrainfo() {
     emulate -LR zsh
 
