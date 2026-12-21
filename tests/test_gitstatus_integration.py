@@ -8,7 +8,11 @@ from harness.gitfmt import STYLES, seg
 
 pytestmark = pytest.mark.integration
 
-GIT_ENV = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+GIT_ENV = {
+    **{k: v for k, v in os.environ.items()
+       if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")},
+    "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+}
 
 
 def git(repo, *args):
@@ -35,12 +39,17 @@ def session(zsh_session):
     return zsh_session(plugins=["gitstatus"], zstyles=STYLES, gitstatus="real", timeout=10)
 
 
-def status(s, sandbox):
-    # The status is computed in precmd, so run a no-op first to refresh it.
-    s.run("true")
+def status(s, sandbox, timeout=5.0):
+    # The status is computed in precmd, so run a no-op first to refresh it. The daemon
+    # starts on the first precmd with a short handshake timeout, so poll until it answers.
     out = sandbox.root / "gitstatus.out"
-    s.run('print -rn -- "$__zk_git__status" >| $ZK_TEST_ROOT/gitstatus.out')
-    return out.read_text()
+    deadline = time.monotonic() + timeout
+    while True:
+        s.run("true")
+        s.run('print -rn -- "$__zk_git__status" >| $ZK_TEST_ROOT/gitstatus.out')
+        value = out.read_text()
+        if value or time.monotonic() >= deadline:
+            return value
 
 
 def test_clean_repo(session, sandbox):
@@ -55,6 +64,7 @@ def test_dirty_repo(session, sandbox):
     assert status(session, sandbox) == " git main" + seg("+", 1) + seg("?", 2)
 
 
+# Regression guard for 555708f: tests/test_gitstatus.py::test_restarts_daemon_when_repo_replaced.
 def test_replaced_repo_at_same_path(session, sandbox):
     repo = sandbox.home / "repo"
     make_repo(repo, "main", untracked=["a"])
