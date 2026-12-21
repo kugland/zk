@@ -35,7 +35,6 @@ def test_ssh_hosts_from_config(zsh_run, sandbox):
     assert "beta" in lines
 
 
-@pytest.mark.xfail(reason="Known bug #3: completion needs compinit/zstat it does not load")
 def test_loads_standalone(zsh_run, sandbox):
     r = zsh_run("true", plugins=["completion"])
     assert r.stderr == b""
