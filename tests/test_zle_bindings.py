@@ -29,8 +29,7 @@ ROWS: list[tuple[str, str, str]] = [
     ti("ctrl-del", "kDC5", "delete-word"),
     lit("ctrl-del", "^[[3^", "delete-word"),
     ti("home", "khome", "beginning-of-line"),
-    # Never runs: kHOME is not a terminfo capability (Known bug #7); kept as documentation.
-    ti("home", "kHOME", "beginning-of-line"),
+    ti("home", "kHOM", "beginning-of-line"),
     lit("home", "^[OH", "beginning-of-line"),
     lit("home", "^[[H", "beginning-of-line"),
     lit("home", "^[[1;2H", "beginning-of-line"),
