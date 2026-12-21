@@ -1,6 +1,7 @@
 () {
   emulate -LR zsh
   zmodload zsh/parameter
+  zmodload -F zsh/stat b:zstat
   autoload -Uz add-zsh-hook
 
   __zk_git__precmd() {
@@ -18,6 +19,24 @@
         curdir="${curdir:h}"                  # Go up one level.
       done
       [[ ! -d "$curdir/.git" && ! -f "$curdir/.git" ]] && return 1  # Not a git repo.
+
+      # gitstatusd caches repos by path, so if a different repo now sits at a path it has
+      # already seen, it keeps reporting the old repo's index. Detect that by remembering the
+      # identity of each .git and restart the daemon when it changes.
+      # See https://github.com/romkatv/gitstatus/issues/503
+      local -A st
+      if zstat -H st -- "$curdir/.git" 2>/dev/null; then
+        local id="$st[device]:$st[inode]"
+        if [[ -n ${__zk_git__gitdir_ids[$curdir]} && ${__zk_git__gitdir_ids[$curdir]} != $id ]]
+        then
+          if (( __zk_git__last_active != 0 )); then
+            gitstatus_stop MY
+            __zk_git__last_active=0
+          fi
+          __zk_git__gitdir_ids=()
+        fi
+        __zk_git__gitdir_ids[$curdir]=$id
+      fi
       return 0                                # It's a git repo.
     } && {
       (( $__zk_git__last_active == 0 )) && gitstatus_start -e -{s,u,c,d}-1 -t0.2 -m5000 MY
@@ -38,6 +57,7 @@
             gitstatus_stop MY
             __zk_git__last_active=0
           fi
+          __zk_git__gitdir_ids=()
           return 1
         }
 
@@ -75,11 +95,13 @@
     emulate -LR zsh
     if (( $EPOCHSECONDS > ($__zk_git__last_active + 600) )); then
       __zk_git__last_active=0
+      __zk_git__gitdir_ids=()
       gitstatus_stop MY
     fi
   }
 
   typeset -gi __zk_git__last_active=0
+  typeset -gA __zk_git__gitdir_ids=()
   add-zsh-hook precmd __zk_git__precmd
   add-zsh-hook periodic __zk_git__periodic
 }
