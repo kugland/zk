@@ -108,7 +108,9 @@ prompt_zk_preview() {
 
   print ''
   print -P '%Bfancy%b (requires powerline font)'
-  (( ${terminfo[colors]} >= 256 )) && red=167 green=28 blue=67 git=208
+  # Same colors as prompt_zk_setup's fancy preset.
+  local red=red green=green blue=blue
+  [[ ${terminfo[colors]} -eq 256 ]] && red=167 green=28 blue=67
   [[ $COLORTERM = (truecolor|24bit) ]] && red='#b24742' green='#47a730' blue='#547bb5'
   print -Pn "user: %K{$green}%B%F{255} user@hostname%b%F{$green}%K{$blue} "
   print -P "%B%F{255}~/directory%b%F{$blue}%K{$green}%k%F{$green}%f "

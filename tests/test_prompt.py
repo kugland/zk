@@ -83,11 +83,35 @@ def test_invalid_preset(zsh_run):
 @pytest.mark.parametrize("env,start", [
     ({"TERM": "xterm"}, "%K{%(!.red.green)}"),
     ({"TERM": "xterm-256color"}, "%K{%(!.167.28)}"),
+    # Direct-color terminfo maps numeric colors to RGB (167 -> #0000a7), so the
+    # 256-color palette must not be used there.
+    ({"TERM": "xterm-direct"}, "%K{%(!.red.green)}"),
     ({"TERM": "xterm-256color", "COLORTERM": "truecolor"}, "%K{%(!.#b24742.#47a730)}"),
-], ids=["8", "256", "truecolor"])
+], ids=["8", "256", "direct", "truecolor"])
 def test_fancy_colors(zsh_run, env, start):
     r = zsh_run(f'print -rn -- {MARK}; print -rn -- "$PS1"', plugins=["prompt:fancy"], env=env)
     assert r.out.split(MARK, 1)[1].startswith(start)
+
+
+@pytest.mark.parametrize("env,user_bg,root_bg", [
+    ({"TERM": "xterm"}, "\x1b[42m", "\x1b[41m"),
+    ({"TERM": "xterm-256color"}, "\x1b[48;5;28m", "\x1b[48;5;167m"),
+    ({"TERM": "xterm-direct"}, "\x1b[42m", "\x1b[41m"),
+    ({"TERM": "xterm-256color", "COLORTERM": "truecolor"},
+     "\x1b[48;2;71;167;48m", "\x1b[48;2;178;71;66m"),
+], ids=["8", "256", "direct", "truecolor"])
+def test_preview_fancy_colors_match_setup(zsh_run, env, user_bg, root_bg):
+    r = zsh_run(
+        f"before=(${{(k)parameters}} before); print -r -- {MARK}; prompt_zk_preview; "
+        f"print -r -- {MARK}; print -rl -- ${{${{(k)parameters}}:|before}}",
+        plugins=["prompt:simple"], env=env,
+    )
+    _, preview, leaked = r.out.split(MARK)
+    user = next(l for l in preview.splitlines() if l.startswith("user: ") and "\x1b[4" in l)
+    root = next(l for l in preview.splitlines() if l.startswith("root: ") and "\x1b[4" in l)
+    assert user.startswith("user: " + user_bg)
+    assert root.startswith("root: " + root_bg)
+    assert leaked.split() == []
 
 
 def test_switch_to_minimal_cleans_up(zsh_run):
