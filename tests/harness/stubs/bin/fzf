@@ -1,0 +1,9 @@
+#!/bin/sh
+for arg in "$@"; do
+  printf '%s\n' "$arg" >> "$ZK_TEST_ROOT/fzf.args"
+done
+if [ ! -t 0 ]; then
+  cat > "$ZK_TEST_ROOT/fzf.stdin"
+fi
+printf '%b' "$ZK_FAKE_FZF_OUTPUT"
+exit "${ZK_FAKE_FZF_STATUS:-0}"
