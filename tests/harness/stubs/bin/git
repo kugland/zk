@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fake git for install.zsh tests: `clone` copies $ZK_FAKE_ANTIDOTE in as antidote.zsh.
+echo "git $*" >> "$ZK_TEST_ROOT/git.calls"
+if [ "$1" = -C ] && [ "$3" = pull ]; then
+  exit "${ZK_FAKE_GIT_PULL_STATUS:-0}"
+fi
+if [ "$1" = clone ]; then
+  for dest; do :; done
+  mkdir -p "$dest/.git" && exec cp "$ZK_FAKE_ANTIDOTE" "$dest/antidote.zsh"
+fi
+exit 1

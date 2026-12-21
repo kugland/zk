@@ -12,6 +12,9 @@ To install my Zsh configuration, using all plugins, run the following command:
 % curl -sSL https://raw.githubusercontent.com/kugland/zk/master/install.zsh | zsh
 ```
 
+It installs [antidote](https://github.com/mattmc3/antidote), `~/.zshrc` and `~/.zsh_plugins.txt`.
+Existing files that would be replaced are first moved aside to `<name>.bak.<timestamp>`.
+
 
 ## zk_gitstatus
 
