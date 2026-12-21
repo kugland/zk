@@ -8,30 +8,25 @@ from harness.gitfmt import STYLES, seg
 
 pytestmark = pytest.mark.integration
 
-GIT_ENV = {
-    **{k: v for k, v in os.environ.items()
-       if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")},
-    "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-}
-
-
-def git(repo, *args):
+def git(sandbox, repo, *args):
     if shutil.which("git") is None:
         pytest.skip("git not installed")
     subprocess.run(
         ["git", "-C", str(repo), "-c", "user.name=zk", "-c", "user.email=zk@example.invalid", *args],
-        check=True, capture_output=True, env=GIT_ENV,
+        check=True, capture_output=True,
+        env=sandbox.env_with({"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": "/dev/null",
+                              "GIT_CONFIG_NOSYSTEM": "1"}),
     )
 
 
-def make_repo(repo, branch, *, staged=(), untracked=()):
+def make_repo(sandbox, repo, branch, *, staged=(), untracked=()):
     repo.mkdir()
-    git(repo, "init", "-q", "-b", branch)
-    git(repo, "commit", "-q", "--allow-empty", "-m", "init")
+    git(sandbox, repo, "init", "-q", "-b", branch)
+    git(sandbox, repo, "commit", "-q", "--allow-empty", "-m", "init")
     for name in (*staged, *untracked):
         (repo / name).write_text(name)
     if staged:
-        git(repo, "add", "--", *staged)
+        git(sandbox, repo, "add", "--", *staged)
 
 
 @pytest.fixture
@@ -53,32 +48,33 @@ def status(s, sandbox, timeout=5.0):
 
 
 def test_clean_repo(session, sandbox):
-    make_repo(sandbox.home / "repo", "main")
+    make_repo(sandbox, sandbox.home / "repo", "main")
     session.run("cd repo")
     assert status(session, sandbox) == " git main"
 
 
 def test_dirty_repo(session, sandbox):
-    make_repo(sandbox.home / "repo", "main", staged=["a"], untracked=["b", "c"])
+    make_repo(sandbox, sandbox.home / "repo", "main", staged=["a"], untracked=["b", "c"])
     session.run("cd repo")
     assert status(session, sandbox) == " git main" + seg("+", 1) + seg("?", 2)
 
 
-# Regression guard for 555708f: tests/test_gitstatus.py::test_restarts_daemon_when_repo_replaced.
+# NOT a regression guard for 555708f: real gitstatusd does not reproduce that bug. The guard is
+# tests/test_gitstatus.py::test_restarts_daemon_when_repo_replaced; this checks end-to-end behaviour.
 def test_replaced_repo_at_same_path(session, sandbox):
     repo = sandbox.home / "repo"
-    make_repo(repo, "main", untracked=["a"])
+    make_repo(sandbox, repo, "main", untracked=["a"])
     session.run("cd repo")
     assert status(session, sandbox) == " git main" + seg("?", 1)
     shutil.rmtree(repo)
-    make_repo(repo, "other", staged=["a"], untracked=["b", "c"])
+    make_repo(sandbox, repo, "other", staged=["a"], untracked=["b", "c"])
     # The shell's cwd is the deleted directory; re-enter the new one at the same path.
     session.run('cd -- "$PWD"')
     assert status(session, sandbox) == " git other" + seg("+", 1) + seg("?", 2)
 
 
 def test_daemon_exits_with_session(session, sandbox):
-    make_repo(sandbox.home / "repo", "main")
+    make_repo(sandbox, sandbox.home / "repo", "main")
     session.run("cd repo")
     status(session, sandbox)
     session.run("print -r -- $GITSTATUS_DAEMON_PID_MY >| $ZK_TEST_ROOT/pid.out")
