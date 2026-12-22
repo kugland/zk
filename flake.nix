@@ -29,7 +29,7 @@
       }: let
         testInputs = [
           pkgs.zsh
-          pkgs.git
+          pkgs.gitMinimal
           pkgs.gitstatus
           (pkgs.python3.withPackages (p: [p.pytest p.pexpect]))
         ];
@@ -39,7 +39,7 @@
           default = config.packages.zsh-zk;
         };
 
-        devShells.default = pkgs.mkShell {
+        devShells.default = pkgs.mkShellNoCC {
           packages = testInputs ++ [pkgs.just];
           ZK_TEST_GITSTATUS = "${pkgs.gitstatus}";
         };
