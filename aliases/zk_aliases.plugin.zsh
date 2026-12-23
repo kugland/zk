@@ -25,6 +25,10 @@
   # Alias python to python3 when python doesn't exist
   (( ! ${+commands[python]} && ${+commands[python3]} )) && alias python=python3
 
+  # Alias pass to passage when only passage exists (the completion plugin makes it
+  # complete as passage too)
+  (( ! ${+commands[pass]} && ${+commands[passage]} )) && alias pass=passage
+
   # Some aliases I like
   alias isodate='date +%Y-%m-%d'
   alias isotime='date +%H:%M:%S'

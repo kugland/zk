@@ -82,6 +82,11 @@
   zstyle ':completion:*:functions' ignored-patterns '_*'
   zstyle ':completion:*' single-ignored show
 
+  # The aliases plugin aliases pass to passage when only passage exists. Complete it
+  # as passage even with complete_aliases set, which would otherwise use pass's
+  # completion (and its password store) for the alias.
+  (( ! ${+commands[pass]} && ${+commands[passage]} )) && compdef pass=passage
+
   # Add user-defined git commands
   zstyle ':completion:*:*:git:*' user-commands ${${(M)${(k)commands}:#git-*}/git-/}
 }

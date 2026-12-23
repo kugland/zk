@@ -34,6 +34,18 @@ def test_no_python_alias_when_python_present(zsh_run, sandbox):
     assert r.out == "0\n"
 
 
+@pytest.mark.parametrize("have, alias", [
+    (["passage"], "pass=passage\n"),
+    (["passage", "pass"], ""),
+    ([], ""),
+])
+def test_pass_alias_only_when_passage_replaces_missing_pass(zsh_run, sandbox, have, alias):
+    for name in have:
+        sandbox.link(name, sandbox.bin / "true")
+    r = zsh_run("alias pass", plugins=["aliases"])
+    assert r.out == alias
+
+
 def test_fixed_aliases(zsh_run):
     r = zsh_run("alias rm diff ip", plugins=["aliases"])
     assert r.out.splitlines() == [

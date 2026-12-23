@@ -124,3 +124,23 @@ def test_ssh_hosts_include_does_not_run_glob_qualifiers(zsh_run, sandbox):
         (sandbox.home / ".ssh" / name).write_text("")
     assert ssh_hosts(zsh_run, sandbox, config) == ["ok"]
     assert not (sandbox.home / "pwned").exists()
+
+
+# Each fake completer offers one word naming itself, so the completed buffer shows which ran.
+FAKE_COMPLETERS = {"_pass": "#compdef pass\ncompadd from-pass\n",
+                   "_passage": "#compdef passage\ncompadd from-passage\n"}
+
+
+@pytest.mark.parametrize("complete_aliases", [False, True])
+def test_pass_alias_completes_with_passage(zsh_session, sandbox, complete_aliases):
+    funcs = sandbox.root / "site-functions"
+    funcs.mkdir()
+    for name, text in FAKE_COMPLETERS.items():
+        (funcs / name).write_text(text)
+    sandbox.link("passage", sandbox.bin / "true")
+    s = zsh_session(
+        plugins=["aliases", "completion"],
+        setup=f"fpath=({funcs} $fpath)" + ("; setopt complete_aliases" if complete_aliases else ""),
+    )
+    s.type("pass ", "\t")
+    assert s.buffer().text == "pass from-passage "
