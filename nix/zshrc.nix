@@ -18,6 +18,7 @@ in ''
   fpath+=(
     ${pkgs.zsh-completions}/share/zsh/site-functions
     ${zsh-zk}/share/zsh/plugins/zk/aliases
+    ${zsh-zk}/share/zsh/plugins/zk/completion
     ${zsh-zk}/share/zsh/plugins/zk/prompt
     ${zsh-zk}/share/zsh/plugins/zk/sanetty
     ${zsh-zk}/share/zsh/plugins/zk/zle
